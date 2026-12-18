@@ -1,98 +1,96 @@
+[English](README.md) · [Tiếng Việt](README.vi.md)
+
 # Capri Anthem
 
-Capri Anthem là bot nhạc Discord mã nguồn mở viết bằng Python và tự host trên Raspberry Pi 5. Vào kênh thoại, chọn bài từ YouTube, rồi điều khiển nhạc ngay trên tin nhắn của bot. Bạn có thể lưu những bài hay vào playlist, chia sẻ playlist bằng mã ID và mở khung hồ sơ bằng XP nghe nhạc.
+A self-hosted Discord music bot by Shadrowsily, built with Python for Raspberry Pi 5. Play music from YouTube in a voice channel, manage playback from the bot's message, save playlists and earn listening XP.
 
-Giao diện và lệnh trợ giúp trong Discord dùng tiếng Việt.
+The Discord interface and in-app help are currently in Vietnamese.
 
-## Dùng bot trong Discord
+## Play music in Discord
 
-1. Vào kênh thoại và dùng `/play query:…`. Dán link một video YouTube để thêm trực tiếp, hoặc nhập tên bài hay nghệ sĩ rồi chọn trong danh sách kết quả.
-2. Dùng các nút dưới bài đang phát để tạm dừng, tiếp tục, bỏ qua, dừng, xem hàng đợi, lặp bài hoặc lưu vào playlist.
-3. Dùng `/rank` để xem cấp, XP, thời gian nghe và số bài đã yêu cầu. Dùng `/help` nếu cần tra lệnh hoặc luật XP ngay trong Discord.
+1. Join a voice channel and use `/play query:…`. Paste a single YouTube video URL to queue it directly, or search for a song or artist and choose a result.
+2. Use the playback buttons to pause, resume, skip, stop, inspect the queue, repeat a track or save it to a playlist.
+3. Open `/rank` for your level, XP, listening time and request count. Use `/help` for commands and XP rules.
 
-| Lệnh | Dùng khi |
+| Command | Purpose |
 | --- | --- |
-| `/play query:…` | Tìm bài theo từ khóa hoặc thêm một video YouTube bằng link |
-| `/random keyword:lofi count:5` | Thêm ngẫu nhiên từ 1 đến 10 bài theo từ khóa |
-| `/queue` | Xem bài hiện tại và các bài đang chờ |
-| `/pause`, `/resume`, `/skip`, `/stop` | Điều khiển phát nhạc. `/stop` cũng xóa hàng đợi |
-| `/join`, `/leave` | Mời bot vào hoặc cho bot rời kênh thoại |
-| `/rank [member]`, `/leaderboard`, `/frames` | Xem thẻ cá nhân, top 10 của server và các mốc mở khóa khung |
+| `/play query:…` | Search for a track or add a single YouTube video |
+| `/random keyword:lofi count:5` | Add 1–10 random tracks matching a search |
+| `/queue` | View the current track and upcoming songs |
+| `/pause`, `/resume`, `/skip`, `/stop` | Control playback. Stopping also clears the queue |
+| `/join`, `/leave` | Connect to or leave your voice channel |
+| `/rank [member]`, `/leaderboard`, `/frames` | View profiles, the server's top 10 listeners and frame unlocks |
 
-Hàng đợi chứa tối đa 100 bài đang chờ. Bot hỗ trợ link video YouTube đơn lẻ. Playlist được quản lý qua các lệnh bên dưới.
+The queue holds up to 100 pending tracks. Direct playback accepts individual YouTube videos. Personal and public playlists use the commands below.
 
-Bot tự rời kênh thoại sau 1 phút không có người hoặc sau 10 phút không phát nhạc và hàng đợi trống. Bot gửi lý do vào kênh chat nơi nhận lệnh gọi hoặc phát nhạc gần nhất.
+The bot leaves after one minute in an empty voice channel, or after ten minutes without playback and with an empty queue. It posts the reason in the channel that most recently requested a connection or playback.
 
-## Playlist cá nhân và playlist công khai
+## Personal and public playlists
 
-- **Tạo và thêm bài.** Dùng `/playlist create name:…`, rồi bấm **Lưu vào playlist** dưới bài đang phát. Bạn cũng có thể mở `/playlist info`, chọn playlist của mình và bấm **Thêm bài hát** để dán link mà không cần phát trước.
-- **Chỉnh danh sách.** Trong `/playlist info`, chủ playlist có thể đổi vị trí hoặc xóa bài. Dùng `/playlist delete name:…` để xóa cả playlist.
-- **Chia sẻ.** Playlist mới mặc định riêng tư. Dùng `/playlist visibility` để chuyển sang công khai và `/playlist public` để tìm mã của playlist công khai.
-- **Phát lại.** Dùng `/playlist play name name:…` cho playlist của bạn hoặc `/playlist play public public_id:…` cho playlist công khai. Tùy chọn `order` cho phép phát theo thứ tự đã lưu hoặc xáo trộn.
+- Create a playlist with `/playlist create name:…`. Save a playing track with **Lưu vào playlist**, or open `/playlist info` and choose **Thêm bài hát** to add a URL without playing it.
+- In `/playlist info`, the owner can reorder and remove tracks. Use `/playlist delete name:…` to remove a playlist.
+- New playlists are private. Use `/playlist visibility` to make one public and `/playlist public` to find public playlist IDs.
+- Use `/playlist play name name:…` for your own playlist, or `/playlist play public public_id:…` for a shared playlist. The `order` option selects saved order or shuffle.
 
-## XP và Capri Hack
+## Listening XP and Capri Hack
 
-| Hoạt động | XP |
+| Activity | XP |
 | --- | --- |
-| Đang nghe nhạc trong cùng kênh, bật nghe | 10 XP/phút nghe đủ điều kiện |
-| Thêm bài thành công qua `/play` hoặc phát playlist | +2 XP/bài cho người yêu cầu |
-| Người yêu cầu nghe bài thường từ đầu đến lúc kết thúc tự nhiên | +5 XP |
-| Nghe bài từ `/random` | XP theo thời gian nghe |
-| Có mặt trong kênh và bật nghe khi bài Capri Hack kết thúc tự nhiên | +200 XP, ngoài XP theo thời gian nghe |
+| Eligible listening in the same voice channel, without deafening | 10 XP per minute |
+| Successfully request a track through `/play` or playlist playback | +2 XP per track for the requester |
+| Requester listens to a regular track from the start through its natural end | +5 XP |
+| Listen to tracks selected by `/random` | Listening-time XP |
+| Be present and able to hear when a Capri Hack track ends naturally | +200 XP in addition to listening-time XP |
 
-Rời kênh, tắt nghe hoặc tạm dừng nhạc sẽ ngừng tích XP theo thời gian. XP và xếp hạng được lưu riêng cho từng server. Trong `/rank`, bạn có thể trang bị danh hiệu đã mở và dùng `/frames` để xem các khung tiếp theo.
+Leaving, deafening or pausing stops listening-time XP. XP and leaderboards are stored separately for each Discord server. Equip an unlocked title in `/rank` and browse upcoming frames with `/frames`.
 
-**Capri Hack** là lượt phát bất ngờ sau khi một bài kết thúc tự nhiên. Khi đủ điều kiện, bot có 30% cơ hội tìm bài cùng nghệ sĩ và kiểu nhạc với bài thường gần nhất, với khoảng chờ 15 phút sau một lượt chọn thành công. Nếu tìm được bài phù hợp, nó phát trước hàng đợi còn lại. Bot bỏ qua lượt nếu thiếu thông tin hoặc không tìm được bài đủ khớp.
+**Capri Hack** can insert a surprise track after a song ends naturally. When eligible, the bot has a 30% chance to look for a track matching the most recent regular song's artist and style. A successful selection starts a 15-minute cooldown. A suitable track plays before the remaining queue. Missing metadata or an unsuitable match causes the bot to skip the attempt.
 
-## Tự chạy trên Linux hoặc Raspberry Pi OS
+## Run on Linux or Raspberry Pi OS
 
-### Chuẩn bị
+You need Python 3.13, FFmpeg on `PATH` and DejaVu Sans as a fallback font for rendered cards. Place a Deno executable for your system architecture at `bin/deno` and make it executable.
 
-- Python 3.13 và FFmpeg có trên `PATH`. Cài font DejaVu Sans để bot có font dự phòng khi render ảnh.
-- Deno tương ứng với kiến trúc máy, đặt tại `bin/deno` trong repo và cấp quyền thực thi.
-- Một ứng dụng bot trong Discord Developer Portal. Khi mời bot, chọn scope `bot` và `applications.commands`. Cấp quyền **View Channel**, **Send Messages**, **Connect** và **Speak**. Cấp thêm **Embed Links** và **Attach Files** để dùng đầy đủ bảng điều khiển và thẻ rank.
+Create a bot application in the Discord Developer Portal. Invite it with the `bot` and `applications.commands` scopes. Grant **View Channel**, **Send Messages**, **Connect** and **Speak**, plus **Embed Links** and **Attach Files** for the complete controls and rank cards.
 
-### Cài và chạy thử
-
-```bash
+~~~bash
 git clone https://github.com/caonguyennhathoang/capri-anthem.git ~/capri-anthem
 cd ~/capri-anthem
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 bash anthem configure
 .venv/bin/python bot.py
-```
+~~~
 
-`anthem configure` sẽ hỏi token Discord và lưu vào `~/.config/capri-anthem/token`. Khi bot online, vào kênh thoại và thử `/help` rồi `/play`.
+The configuration command prompts for the Discord token and stores it at `~/.config/capri-anthem/token`. Keep that file outside Git and never paste the token into issues or logs. Once the bot is online, join a voice channel and try `/help` followed by `/play`.
 
-### Chạy nền với systemd
+### Run as a user service
 
-Từ thư mục `~/capri-anthem`, dừng phiên chạy thử trước khi khởi động dịch vụ.
+From `~/capri-anthem`, stop any foreground bot instance before starting the service.
 
-```bash
+~~~bash
 install -Dm644 capri-anthem.service ~/.config/systemd/user/capri-anthem.service
 systemctl --user daemon-reload
 bash anthem start
 bash anthem status
-```
+~~~
 
-Dùng `bash anthem logs` để xem log và `bash anthem stop` để dừng dịch vụ.
+Use `bash anthem logs` to inspect the log and `bash anthem stop` to stop the service.
 
-## Cấu trúc mã nguồn
+## Source layout
 
-| File | Vai trò |
+| File | Responsibility |
 | --- | --- |
-| [bot.py](bot.py) | Kết nối Discord, đăng ký lệnh theo server và quản lý kết nối thoại |
-| [music.py](music.py) | Hàng đợi theo server, tìm nhạc, phát audio, nút điều khiển và Capri Hack |
-| [playlists.py](playlists.py) | Lưu playlist SQLite, quyền chỉnh sửa và chia sẻ qua ID |
-| [levels.py](levels.py) | Theo dõi thời gian nghe, tính XP, chọn danh hiệu và xếp hạng |
-| [rank_card.py](rank_card.py), [leaderboard_card.py](leaderboard_card.py), [rank_titles.py](rank_titles.py) | Render thẻ rank, bảng xếp hạng và khung bằng Pillow |
-| [help_ui.py](help_ui.py) | Hướng dẫn và luật XP trong Discord |
+| [bot.py](bot.py) | Discord connection, guild commands and voice lifecycle |
+| [music.py](music.py) | Per-server queues, search, audio playback, controls and Capri Hack |
+| [playlists.py](playlists.py) | SQLite playlists, editing permissions and sharing IDs |
+| [levels.py](levels.py) | Listening time, XP, equipped titles and rankings |
+| [rank_card.py](rank_card.py), [leaderboard_card.py](leaderboard_card.py), [rank_titles.py](rank_titles.py) | Pillow cards, leaderboards and frames |
+| [help_ui.py](help_ui.py) | Discord help and XP explanations |
 
-yt-dlp tải âm thanh vào thư mục tạm theo từng bài. FFmpeg xử lý audio để bot phát qua Discord voice. Playlist chỉ lưu link và thông tin bài. Cơ sở dữ liệu SQLite và log nằm trong `~/.local/state/capri-anthem/` của máy chạy bot.
+yt-dlp downloads audio to temporary storage and FFmpeg prepares it for Discord voice. Playlists store URLs and track metadata. SQLite databases and logs live in `~/.local/state/capri-anthem/` on the host.
 
-Chạy kiểm thử cục bộ bằng `.venv/bin/python -m unittest discover -v`.
+Run local tests with `.venv/bin/python -m unittest discover -v`.
 
-## Giấy phép
+## License
 
-Mã nguồn và tài liệu trong repo dùng [giấy phép MIT](LICENSE). Các thư viện và công cụ phụ thuộc có giấy phép riêng. Thẻ rank có hình trang trí dự phòng để chạy với bản mã nguồn công khai, nơi không kèm bộ ảnh nhân vật của bản cá nhân.
+Project source and documentation are available under the [MIT License](LICENSE). Dependencies retain their own licenses. Rank cards include fallback decorations so the public source works without the private character-art collection.
