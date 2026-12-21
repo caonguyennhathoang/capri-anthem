@@ -7,4 +7,9 @@ Type=simple
 WorkingDirectory=%h/capri-anthem
 ExecStart=%h/capri-anthem/.venv/bin/python %h/capri-anthem/bot.py
 TimeoutStopSec=20
+Restart=on-failure
+RestartSec=5
 UMask=0077
+
+[Install]
+WantedBy=default.target

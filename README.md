@@ -44,7 +44,7 @@ The bot leaves after one minute in an empty voice channel, or after ten minutes 
 
 Leaving, deafening or pausing stops listening-time XP. XP and leaderboards are stored separately for each Discord server. Equip an unlocked title in `/rank` and browse upcoming frames with `/frames`.
 
-**Capri Hack** can insert a surprise track after a song ends naturally. When eligible, the bot has a 30% chance to look for a track matching the most recent regular song's artist and style. A successful selection starts a 15-minute cooldown. A suitable track plays before the remaining queue. Missing metadata or an unsuitable match causes the bot to skip the attempt.
+**Capri Hack** can insert a surprise track after a song ends naturally. When eligible, the bot has a 30% chance to look for a track matching the most recent regular song's artist and style. A successful selection starts a 15-minute cooldown. A suitable track plays before the remaining queue. The bot filters out alternate uploads of recent and queued songs. It skips the event if it cannot find a suitable track.
 
 ## Run on Linux or Raspberry Pi OS
 

@@ -44,7 +44,7 @@ Bot tự rời kênh thoại sau 1 phút không có người hoặc sau 10 phút
 
 Rời kênh, tắt nghe hoặc tạm dừng nhạc sẽ ngừng tích XP theo thời gian. XP và xếp hạng được lưu riêng cho từng server. Trong `/rank`, bạn có thể trang bị danh hiệu đã mở và dùng `/frames` để xem các khung tiếp theo.
 
-**Capri Hack** là lượt phát bất ngờ sau khi một bài kết thúc tự nhiên. Khi đủ điều kiện, bot có 30% cơ hội tìm bài cùng nghệ sĩ và kiểu nhạc với bài thường gần nhất, với khoảng chờ 15 phút sau một lượt chọn thành công. Nếu tìm được bài phù hợp, nó phát trước hàng đợi còn lại. Bot bỏ qua lượt nếu thiếu thông tin hoặc không tìm được bài đủ khớp.
+**Capri Hack** là lượt phát bất ngờ sau khi một bài kết thúc tự nhiên. Khi đủ điều kiện, bot có 30% cơ hội tìm bài cùng nghệ sĩ và kiểu nhạc với bài thường gần nhất, với khoảng chờ 15 phút sau một lượt chọn thành công. Nếu tìm được bài phù hợp, nó phát trước hàng đợi còn lại. Bot lọc các bản đăng khác của những ca khúc vừa phát hoặc đang chờ trong hàng đợi. Nếu không tìm được bài phù hợp, bot bỏ qua lượt.
 
 ## Tự chạy trên Linux hoặc Raspberry Pi OS
 
@@ -79,6 +79,21 @@ bash anthem status
 ```
 
 Dùng `bash anthem logs` để xem log và `bash anthem stop` để dừng dịch vụ.
+
+### Tự cập nhật bộ tải YouTube
+
+`yt-dlp` và `yt-dlp-ejs` được kiểm tra bản ổn định mới mỗi ngày từ 04:00 đến 04:15 theo giờ của máy chạy bot. Nếu máy tắt vào giờ đó, lịch sẽ chạy bù khi máy hoạt động lại.
+
+```bash
+install -Dm644 capri-anthem-update.service ~/.config/systemd/user/capri-anthem-update.service
+install -Dm644 capri-anthem-update.timer ~/.config/systemd/user/capri-anthem-update.timer
+systemctl --user daemon-reload
+systemctl --user enable --now capri-anthem-update.timer
+```
+
+Bộ cập nhật cài bản mới vào môi trường Python riêng, kiểm tra phụ thuộc và thử tải âm thanh trước khi áp dụng. Nếu kiểm tra thất bại, bản đang dùng được giữ lại. Bài đang phát không bị ngắt, các lượt tải tiếp theo dùng bản đã kiểm tra. Môi trường cài từ `requirements.txt` vẫn dùng được nếu chưa bật tính năng này.
+
+Xem lịch bằng `systemctl --user list-timers capri-anthem-update.timer`. Kiểm tra ngay bằng `systemctl --user start capri-anthem-update.service`. Log lưu tại `~/.local/state/capri-anthem/updater.log`.
 
 ## Cấu trúc mã nguồn
 

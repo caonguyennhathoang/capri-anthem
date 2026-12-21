@@ -3,8 +3,6 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageOps
-
 
 @dataclass(frozen=True)
 class RankTitle:
@@ -44,6 +42,8 @@ PANEL_COLORS = {
 
 
 def draw_portrait_panel(image, portrait, title):
+    from PIL import Image, ImageDraw, ImageOps
+
     draw = ImageDraw.Draw(image)
     key = title.key if title else ""
     accent = title.color if title else "#B4A4B8"

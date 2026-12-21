@@ -13,6 +13,7 @@ import signal
 import sys
 import tempfile
 import textwrap
+import unicodedata
 from urllib.parse import parse_qs, urlparse
 
 import discord
@@ -21,10 +22,17 @@ from discord import app_commands
 
 logger = logging.getLogger("capri-anthem.music")
 DENO = Path(__file__).parent / "bin/deno"
+EXTRACTOR_ROOT = Path.home() / ".local/share/capri-anthem/extractor"
 MAX_QUEUE = 100
 PLAYBACK_PANEL_REFRESH_SECONDS = 10
 HACK_CHANCE = 0.30
 HACK_COOLDOWN_SECONDS = 15 * 60
+TITLE_SEPARATOR = re.compile(r"\s+[-–—|]\s+")
+TITLE_ANNOTATION = re.compile(
+    r"\b(?:lyrics?|lyric video|vietsub|karaoke|official|audio|music video|mv|"
+    r"remix|mix|cover|version|ver|live|acoustic|instrumental|sped up|slowed|"
+    r"lofi|bootleg|remaster(?:ed)?|visuali[sz]er|bản lời)\b"
+)
 HACK_STYLE_PATTERNS = {
     "remix": r"\b(?:remix|bootleg|mashup)\b",
     "lofi": r"\blo[\s-]?fi\b",
@@ -42,6 +50,10 @@ HACK_STYLE_PATTERNS = {
 
 class MusicError(Exception):
     pass
+
+
+class RetryableExtractionError(MusicError):
+    """A fresh extractor invocation may recover this failure."""
 
 
 async def acknowledge_play(interaction):
@@ -104,11 +116,28 @@ def youtube_query(query):
 
 
 async def extract(query, *, search=False, destination=None):
-    command = [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-warnings",
+    for attempt in range(2):
+        try:
+            return await extract_once(query, search=search, destination=destination)
+        except (RetryableExtractionError, TimeoutError) as error:
+            # Never log stderr or the query, which may contain signed URLs.
+            logger.warning("YouTube extraction %s on attempt %s/2 (%s)",
+                           "search" if search else "audio", attempt + 1, type(error).__name__)
+            if attempt == 1:
+                raise
+            await asyncio.sleep(1)
+
+
+async def extract_once(query, *, search=False, destination=None):
+    # Resolve once so an update cannot change packages during this download.
+    release = (EXTRACTOR_ROOT / "current").resolve()
+    interpreter = release / "bin/python"
+    executable = str(interpreter) if interpreter.is_file() else sys.executable
+    command = [executable, "-m", "yt_dlp", "--ignore-config", "--no-warnings",
                "--no-playlist", "--socket-timeout", "15", "--retries", "1",
                "--js-runtimes", f"deno:{DENO}", "--force-ipv4"]
     if destination:
-        command.extend(["--output", str(destination), "--no-part", "--no-progress",
+        command.extend(["--output", str(destination), "--force-overwrites", "--no-part", "--no-progress",
                         "--match-filter", "!is_live", "--print", "after_move:filepath"])
     else:
         command.append("--dump-single-json")
@@ -135,13 +164,21 @@ async def extract(query, *, search=False, destination=None):
         error = stderr.decode(errors="replace").lower()
         if "sign in" in error or "confirm you" in error:
             raise MusicError("YouTube đang yêu cầu xác minh cho kết nối này. Hãy thử bài khác.")
-        raise MusicError("Chưa lấy được âm thanh YouTube. Hãy thử lại hoặc chọn bài khác.")
+        if any(reason in error for reason in (
+            "private video", "video has been removed", "video unavailable",
+            "not available in your country", "members-only", "age-restricted",
+        )):
+            raise MusicError("Video này không khả dụng hoặc bị giới hạn truy cập. Hãy chọn bài khác.")
+        raise RetryableExtractionError("Chưa lấy được âm thanh YouTube sau khi tự thử lại. Hãy thử sau hoặc chọn bài khác.")
     if destination:
         path = stdout.decode().strip()
         if not path or not Path(path).is_file():
             raise MusicError("Chưa tải được bài. Livestream chưa được hỗ trợ.")
         return path
-    return json.loads(stdout)
+    try:
+        return json.loads(stdout)
+    except (ValueError, UnicodeDecodeError) as error:
+        raise RetryableExtractionError("YouTube trả về kết quả không hợp lệ. Hãy thử lại sau.") from error
 
 
 @dataclass
@@ -154,6 +191,7 @@ class Track:
     requester_id: int | None = None
     earns_order_xp: bool = True
     credited_artist: str = ""
+    song_name: str = ""
 
     @classmethod
     def from_info(cls, info):
@@ -168,7 +206,8 @@ class Track:
                    "https://www.youtube.com/watch?v=" + video_id,
                    int(info.get("duration") or 0),
                    str(info.get("artist") or info.get("channel") or info.get("uploader") or "")[:120],
-                   credited_artist=str(info.get("artist") or "")[:120])
+                   credited_artist=str(info.get("artist") or "")[:120],
+                   song_name=str(info.get("track") or "")[:200])
 
     @property
     def label(self):
@@ -193,6 +232,42 @@ def hack_artist(track):
 def hack_styles(track):
     return frozenset(style for style, pattern in HACK_STYLE_PATTERNS.items()
                      if re.search(pattern, track.title, re.IGNORECASE))
+
+
+def normalized_title(text):
+    text = unicodedata.normalize("NFKC", text).casefold()
+    return " ".join(re.findall(r"[^\W_]+", text))
+
+
+def song_title_keys(track):
+    title = re.sub(
+        r"\([^()]*\)|\[[^\[\]]*\]",
+        lambda match: "" if TITLE_ANNOTATION.search(normalized_title(match[0])) else match[0],
+        track.title,
+    )
+    parts = [
+        normalized_title(re.split(r"\b(?:feat\.?|ft\.?|featuring)\s+", part,
+                                  maxsplit=1, flags=re.IGNORECASE)[0])
+        for part in TITLE_SEPARATOR.split(title)
+    ]
+    parts = [part for part in parts if part and not TITLE_ANNOTATION.fullmatch(part)]
+    if not parts:
+        return set()
+    keys = {("title", " ".join(parts))}
+    if track.song_name:
+        keys.add(("song", normalized_title(track.song_name)))
+    if len(parts) >= 2:
+        # Keep both sides together so two different songs by one artist stay eligible.
+        keys.add(("pair", *sorted(parts[:2])))
+        artist = normalized_title(track.credited_artist or re.sub(
+            r"\s+-\s+topic$", "", track.artist, flags=re.IGNORECASE,
+        ))
+        first, second = parts[:2]
+        if artist and artist in (first, second):
+            keys.add(("song", second if artist == first else first))
+    else:
+        keys.add(("song", parts[0]))
+    return keys
 
 
 class Player:
@@ -336,6 +411,7 @@ class Player:
         known_tracks = [*self.recent_tracks, *self.pending]
         seen_urls = {track.url for track in known_tracks}
         seen_titles = {track.title.casefold() for track in known_tracks}
+        seen_songs = set().union(*(song_title_keys(track) for track in known_tracks))
         candidates = []
         for entry in results.get("entries") or []:
             try:
@@ -343,6 +419,7 @@ class Player:
             except (MusicError, TypeError, ValueError):
                 continue
             if (track.url in seen_urls or track.title.casefold() in seen_titles
+                    or not seen_songs.isdisjoint(song_title_keys(track))
                     or not 45 <= track.duration <= 900 or hack_styles(track) != styles):
                 continue
             if hack_artist(track) == artist:
@@ -357,7 +434,7 @@ class Player:
         return False
 
     async def run(self):
-        while True:
+        while self.pending:
             await self.ready.wait()
             self.current = self.pending.popleft()
             if not self.pending:

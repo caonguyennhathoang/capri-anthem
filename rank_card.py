@@ -2,28 +2,13 @@
 
 from io import BytesIO
 from pathlib import Path
-import ctypes
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from card_worker import listening_time
 from rank_titles import draw_portrait_panel
 
 FONT = Path("/usr/share/fonts/truetype/nunito-sans/NunitoSans-VariableFont_YTLC,opsz,wdth,wght.ttf")
-
-
-def render_and_release(renderer, *args, **kwargs):
-    """Return unused native image/font buffers to Linux after rendering."""
-    try:
-        return renderer(*args, **kwargs)
-    finally:
-        try:
-            trim = ctypes.CDLL(None).malloc_trim
-        except AttributeError:
-            pass
-        else:
-            trim.argtypes = [ctypes.c_size_t]
-            trim.restype = ctypes.c_int
-            trim(0)
 
 
 def font(size, *, bold=False):
@@ -32,15 +17,6 @@ def font(size, *, bold=False):
         result.set_variation_by_name("Bold" if bold else "Regular")
         return result
     return ImageFont.truetype("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf", size)
-
-
-def listening_time(milliseconds):
-    seconds = max(0, milliseconds) // 1000
-    minutes, seconds = divmod(seconds, 60)
-    hours, minutes = divmod(minutes, 60)
-    if hours:
-        return f"{hours} giờ {minutes:02d} phút"
-    return f"{minutes} phút {seconds:02d} giây"
 
 
 def clipped(draw, text, face, width):

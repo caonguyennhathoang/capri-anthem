@@ -12,8 +12,7 @@ import time
 
 import discord
 from discord import app_commands
-from leaderboard_card import render_leaderboard
-from rank_card import listening_time, render_rank_card, render_and_release
+from card_worker import listening_time, render_card
 from rank_titles import TITLES, equipped_title
 
 
@@ -430,7 +429,7 @@ class ListeningLevels:
 
     async def profile_file(self, profile, title):
         async with self.render_slot:
-            card = await asyncio.to_thread(render_and_release, render_rank_card, **profile, title=title)
+            card = await asyncio.to_thread(render_card, profile=profile, title=title)
         description = f'{profile["name"]}, cấp {profile["level"]}, {profile["xp"]} XP'
         if title:
             description += f", {title.name}"
@@ -518,7 +517,7 @@ class ListeningLevels:
                 summary.append(f"Hạng {position}, {name}, {title_text}cấp {level}, {xp} XP, "
                                f"{listening_time(milliseconds)}.")
             async with self.render_slot:
-                image = await asyncio.to_thread(render_and_release, render_leaderboard, interaction.guild.name, chart)
+                image = await asyncio.to_thread(render_card, server=interaction.guild.name, chart=chart)
             await interaction.followup.send(
                 file=discord.File(BytesIO(image), filename="capri-leaderboard.png",
                                   description="\n".join(summary)[:1024]),

@@ -1,0 +1,12 @@
+[Unit]
+Description=Update Capri Anthem YouTube downloader
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/capri-anthem
+ExecStart=%h/capri-anthem/.venv/bin/python %h/capri-anthem/update_extractor.py
+TimeoutStartSec=10min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077

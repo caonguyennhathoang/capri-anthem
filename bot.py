@@ -112,7 +112,8 @@ class Anthem(discord.Client):
             self.voice_idle.pop(guild.id, None)
 
         try:
-            await channel.send(f"Capri Anthem đã tự rời kênh thoại vì {reason}.",
+            await channel.send(f"Capri Anthem đã dừng phần nhạc và rời kênh thoại vì {reason}. "
+                               "Dùng /play hoặc /join để kết nối lại.",
                                allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException:
             logger.warning("Could not send auto-leave notice in guild %s", guild.id)
@@ -144,8 +145,9 @@ class Anthem(discord.Client):
 
     async def close(self):
         if self.voice_monitor is not None:
-            self.voice_monitor.cancel()
-            await asyncio.gather(self.voice_monitor, return_exceptions=True)
+            if self.voice_monitor is not asyncio.current_task():
+                self.voice_monitor.cancel()
+                await asyncio.gather(self.voice_monitor, return_exceptions=True)
             self.voice_monitor = None
         try:
             await self.levels.close()

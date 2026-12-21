@@ -33,6 +33,21 @@ class FakeVoice:
 
 
 class PlaybackControlsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_playback_worker_exits_when_empty_and_restarts_on_next_order(self):
+        self.player.play = AsyncMock()
+        self.player.maybe_hack = AsyncMock(return_value=False)
+        self.player.add(self.track)
+        first_worker = self.player.worker
+        await asyncio.wait_for(asyncio.shield(first_worker), timeout=1)
+        self.assertIsNone(self.player.current)
+        self.assertFalse(self.player.pending)
+        self.assertFalse(self.player.ready.is_set())
+
+        self.player.add(self.track)
+        self.assertIsNot(self.player.worker, first_worker)
+        await asyncio.wait_for(asyncio.shield(self.player.worker), timeout=1)
+        self.assertEqual(self.player.play.await_count, 2)
+
     async def asyncSetUp(self):
         self.voice = FakeVoice()
         self.guild = SimpleNamespace(id=1, voice_client=self.voice, me=object())
@@ -259,6 +274,27 @@ class PlaybackControlsTests(unittest.IsolatedAsyncioTestCase):
         with patch("music.discord.FFmpegPCMAudio"), patch("music.discord.PCMVolumeTransformer"):
             await self.player.play_file(self.track, "test.webm")
         levels.finish_hack.assert_awaited_once_with(self.guild, completed=False)
+
+    async def test_hack_skips_alternate_uploads_of_recent_and_queued_songs(self):
+        self.player.hack_channel = Mock(return_value=object())
+        self.player.recent_tracks.append(Track(
+            "Thắc mắc - Thịnh Suy [Lyrics]", "old-url", 232, credited_artist="Thịnh Suy",
+        ))
+        self.player.pending.append(Track("Thịnh Suy - Một đêm say", "queued-url", 211))
+        entries = [
+            dict(id="aaaaaaaaaaa", title="Thắc Mắc - Thịnh Suy ft. Duki Mix [Official Music] | Võ Công",
+                 duration=205, artist="Thịnh Suy"),
+            dict(id="bbbbbbbbbbb", title="Một đêm say - Thịnh Suy [Lyrics]",
+                 duration=214, artist="Thịnh Suy"),
+            dict(id="ccccccccccc", title="Thịnh Suy - Chuyện rằng [Official Music Video]",
+                 duration=220, artist="Thịnh Suy"),
+        ]
+        with patch("music.random.random", return_value=0), \
+                patch("music.extract", AsyncMock(return_value={"entries": entries})), \
+                patch("music.random.choice", side_effect=lambda choices: choices[0]):
+            self.assertTrue(await self.player.maybe_hack())
+        self.assertIn("Chuyện rằng", self.player.pending[0].title)
+        self.assertEqual(len(self.player.pending), 2)
 
     async def test_hack_respects_cooldown_and_probability(self):
         self.player.hack_channel = Mock(return_value=object())
